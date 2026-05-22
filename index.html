@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WAR LOGISTICS COMMANDER — LogSim 3</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#040608;--panel:rgba(3,10,13,.88);--line:rgba(87,255,220,.32);
+  --cyan:#57ffdc;--red:#ff3f3f;--green:#62ff90;--yellow:#ffe166;
+  --orange:#ff9d38;--blue:#7bbcff;--white:#eafffb;--muted:#9dbab5
+}
+html,body{min-height:100%;background:var(--bg);color:var(--white);font-family:"Courier New",monospace;overflow-x:hidden}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-5;
+  background:radial-gradient(circle at 18% 18%,rgba(255,0,0,.18),transparent 24%),
+  radial-gradient(circle at 82% 88%,rgba(255,110,0,.22),transparent 28%),
+  linear-gradient(rgba(0,0,0,.70),rgba(0,0,0,.94)),
+  url("https://images.unsplash.com/photo-1514924013411-cbf25faa35bb?q=80&w=2070&auto=format&fit=crop");
+  background-size:cover;background-position:center
+}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.035) 0px,rgba(255,255,255,.035) 1px,transparent 2px,transparent 6px);opacity:.45}
+.fire{position:fixed;left:0;bottom:0;width:100%;height:270px;z-index:-4;pointer-events:none;background:linear-gradient(to top,rgba(255,55,0,.72),rgba(255,145,0,.25),transparent);animation:fireGlow 1.3s infinite alternate}
+@keyframes fireGlow{from{opacity:.45}to{opacity:1}}
+.shake{animation:shake .15s infinite}
+@keyframes shake{0%{transform:translate(1px,1px)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,2px)}100%{transform:translate(1px,-2px)}}
+.screen{display:none;min-height:100vh}.screen.active{display:block}
+.intro{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center}
+.introCard{max-width:1020px;padding:46px;background:rgba(0,0,0,.82);border:1px solid var(--cyan);box-shadow:0 0 42px rgba(87,255,220,.23)}
+.logo{color:var(--cyan);font-size:50px;letter-spacing:5px;text-shadow:0 0 24px var(--cyan);margin-bottom:10px}
+.subtitle{color:var(--red);letter-spacing:4px;margin-bottom:24px;font-size:15px}
+.introText{color:#dffff8;font-size:18px;line-height:1.8}
+.start{margin-top:32px;padding:16px 44px;border:2px solid var(--cyan);background:rgba(87,255,220,.07);color:var(--cyan);font-size:20px;letter-spacing:3px;font-weight:bold;cursor:pointer;box-shadow:0 0 20px rgba(87,255,220,.25)}
+.start:hover{background:var(--cyan);color:#001711}
+.gameWrap{width:96%;max-width:1600px;margin:auto;padding:20px 0 32px}.top{text-align:center;padding:18px 0}.top .logo{font-size:38px}
+.alertBar{max-width:950px;margin:15px auto 0;padding:12px 15px;border:1px solid var(--red);color:#ff8080;background:rgba(255,0,0,.10);animation:blink 1.05s infinite;font-weight:bold}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 0 20px rgba(87,255,220,.09);padding:17px;margin-bottom:16px}
+.panelTitle{color:var(--cyan);letter-spacing:2px;margin-bottom:13px;font-weight:bold}
+.statusGrid{display:grid;grid-template-columns:repeat(10,1fr);gap:9px}
+.status{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.14);padding:11px;min-height:82px}
+.status span{display:block;color:var(--muted);font-size:11px;margin-bottom:7px;letter-spacing:1px}.status strong{color:#fff5ad;font-size:25px}
+.bar{height:7px;margin-top:8px;background:rgba(255,255,255,.12);overflow:hidden}.fill{height:100%;width:50%;background:var(--cyan);transition:.25s}
+.fill.red{background:var(--red)}.fill.yellow{background:var(--yellow)}.fill.green{background:var(--green)}
+.phaseTrack{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.phase{text-align:center;padding:12px 6px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.035);color:#83e8d5;font-size:13px;letter-spacing:1px}
+.phase.active{border-color:var(--red);color:white;background:rgba(255,0,0,.27);box-shadow:0 0 18px rgba(255,0,0,.43)}
+.mainGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:17px}
+.commandTitle{color:#ff6969;font-size:24px;margin-bottom:12px;letter-spacing:1px}.brief{color:#eafffa;line-height:1.65;font-size:17px;margin-bottom:12px}
+.missionBox{color:#fff0a8;line-height:1.6;border-left:4px solid var(--yellow);padding-left:12px;margin:13px 0}
+.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{font-family:"Courier New",monospace;padding:12px 15px;border:1px solid var(--cyan);background:rgba(87,255,220,.08);color:var(--cyan);font-weight:bold;cursor:pointer;transition:.18s}
+button:hover{background:var(--cyan);color:#001711;transform:translateY(-1px)}
+button.red{border-color:var(--red);color:#ff7777;background:rgba(255,0,0,.10)}button.red:hover{background:var(--red);color:white}
+button.yellow{border-color:var(--yellow);color:var(--yellow);background:rgba(255,225,104,.08)}button.yellow:hover{background:var(--yellow);color:#171200}
+button.green{border-color:var(--green);color:var(--green);background:rgba(98,255,144,.08)}button.green:hover{background:var(--green);color:#001b08}
+button.orange{border-color:var(--orange);color:var(--orange);background:rgba(255,157,56,.08)}button.orange:hover{background:var(--orange);color:#1a0c00}
+button.blue{border-color:var(--blue);color:var(--blue);background:rgba(123,188,255,.08)}button.blue:hover{background:var(--blue);color:#00101f}
+.messageBox{min-height:128px;border-left:4px solid var(--red);padding-left:14px;color:#eafffa;line-height:1.65}
+.logBox{height:278px;overflow:auto;line-height:1.63;color:#cffff5;font-size:14px}.good{color:#80ffa4}.bad{color:#ff7777}.warn{color:#ffe17e}.info{color:#87d9ff}
+.zoneGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.zone{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.14);padding:12px;line-height:1.45}.zone h3{color:var(--cyan);font-size:15px;margin-bottom:6px}.zone strong{color:#fff5ad}.selectedZone{border-color:var(--red);box-shadow:0 0 15px rgba(255,0,0,.32)}
+.map{position:relative;height:500px;overflow:hidden;border:1px solid rgba(255,255,255,.20);background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.82)),url("https://images.unsplash.com/photo-1508615070457-7baeba4003ab?q=80&w=2070&auto=format&fit=crop");background-size:cover;background-position:center}
+.mapGrid{position:absolute;inset:0;background:linear-gradient(rgba(87,255,220,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(87,255,220,.07) 1px,transparent 1px);background-size:45px 45px}
+.signal{position:absolute;top:14px;left:14px;border:1px solid var(--red);color:#ff7777;padding:10px 12px;background:rgba(0,0,0,.85);animation:blink 1s infinite;z-index:3}
+.mapUnit{position:absolute;padding:9px 11px;background:rgba(0,0,0,.83);border:1px solid rgba(255,255,255,.35);font-weight:bold;z-index:3}
+.base{left:7%;bottom:45px;border-color:var(--cyan)}.alpha{right:9%;bottom:70px;border-color:var(--green)}.bravo{right:22%;top:165px;border-color:var(--yellow)}.charlie{right:8%;top:92px;border-color:var(--orange)}.enemy{left:52%;top:105px;border-color:var(--red)}.heli{left:40%;top:76px;border-color:var(--cyan);animation:fly 2.7s infinite alternate}.convoy{left:31%;bottom:50px;border-color:var(--yellow)}
+@keyframes fly{from{transform:translateY(0)}to{transform:translateY(-24px)}}
+.convoy.runAlpha{animation:runAlpha 1.7s ease-in-out}.convoy.runBravo{animation:runBravo 1.7s ease-in-out}.convoy.runCharlie{animation:runCharlie 1.7s ease-in-out}
+@keyframes runAlpha{0%{left:12%;bottom:50px}50%{left:48%;bottom:85px}100%{left:78%;bottom:70px}}
+@keyframes runBravo{0%{left:12%;bottom:50px}50%{left:50%;bottom:180px}100%{left:67%;top:165px}}
+@keyframes runCharlie{0%{left:12%;bottom:50px}50%{left:48%;top:125px}100%{left:80%;top:92px}}
+.explosion{position:absolute;right:30%;bottom:120px;font-size:62px;animation:boom .84s infinite alternate;z-index:2}
+@keyframes boom{from{transform:scale(.75);opacity:.42}to{transform:scale(1.34);opacity:1}}
+.weather{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 60%);transition:.25s;pointer-events:none}.weather.active{opacity:1}
+@media(max-width:1100px){.mainGrid{grid-template-columns:1fr}.statusGrid{grid-template-columns:repeat(2,1fr)}.phaseTrack{grid-template-columns:1fr}.zoneGrid{grid-template-columns:1fr}.logo{font-size:34px}}
+</style>
+</head>
+
+<body>
+<div class="fire"></div>
+
+<section class="screen active intro" id="introScreen">
+  <div class="introCard">
+    <div class="logo">WAR LOGISTICS COMMANDER</div>
+    <div class="subtitle">LOGSIM 3 — FORECAST AND CRISIS GAME</div>
+    <div class="introText">
+      War demand changes suddenly. Before each mission, you receive a forecast, but the forecast may be wrong.<br><br>
+      Buy supplies based on forecast. Store them safely. Use intelligence for route planning.<br>
+      During convoy movement, a crisis will happen. Your quick decision can save or destroy the mission.
+    </div>
+    <button class="start" onclick="startGame()">▶ START LOGSIM 3</button>
+  </div>
+</section>
+
+<section class="screen" id="gameScreen">
+  <div class="gameWrap">
+    <div class="top">
+      <div class="logo">WAR LOGISTICS COMMANDER</div>
+      <div class="subtitle">LOGSIM 3 — FORECAST, UNCERTAINTY, CRISIS RESPONSE</div>
+      <div class="alertBar">🚨 WARZONE LIVE — FORECAST MAY BE WRONG 🚨</div>
+    </div>
+
+    <div class="panel">
+      <div class="statusGrid">
+        <div class="status"><span>FOOD</span><strong id="food">60</strong><div class="bar"><div id="foodBar" class="fill"></div></div></div>
+        <div class="status"><span>FUEL</span><strong id="fuel">60</strong><div class="bar"><div id="fuelBar" class="fill"></div></div></div>
+        <div class="status"><span>AMMO</span><strong id="ammo">60</strong><div class="bar"><div id="ammoBar" class="fill"></div></div></div>
+        <div class="status"><span>MEDICAL</span><strong id="medical">60</strong><div class="bar"><div id="medicalBar" class="fill"></div></div></div>
+        <div class="status"><span>BUDGET</span><strong id="budget">120</strong><div class="bar"><div id="budgetBar" class="fill yellow"></div></div></div>
+        <div class="status"><span>MORALE</span><strong id="morale">75</strong><div class="bar"><div id="moraleBar" class="fill green"></div></div></div>
+        <div class="status"><span>BASE</span><strong id="base">100</strong><div class="bar"><div id="baseBar" class="fill"></div></div></div>
+        <div class="status"><span>INTEL</span><strong id="intel">55</strong><div class="bar"><div id="intelBar" class="fill"></div></div></div>
+        <div class="status"><span>CONVOY</span><strong id="convoy">100</strong><div class="bar"><div id="convoyBar" class="fill"></div></div></div>
+        <div class="status"><span>OP</span><strong id="round">1/6</strong><div class="bar"><div id="roundBar" class="fill green"></div></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="phaseTrack">
+        <div class="phase active" id="phase1">FORECAST</div>
+        <div class="phase" id="phase2">INVENTORY</div>
+        <div class="phase" id="phase3">INTEL ROUTE</div>
+        <div class="phase" id="phase4">CRISIS</div>
+        <div class="phase" id="phase5">REPORT</div>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div>
+        <div class="panel">
+          <div class="commandTitle" id="phaseTitle">FORECAST + PROCUREMENT</div>
+          <div class="brief" id="briefText">Predicted demand received. It may change before delivery.</div>
+          <div class="missionBox" id="missionText"></div>
+          <div class="buttons" id="buttonArea"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panelTitle">FORECAST BOARD</div>
+          <div class="zoneGrid">
+            <div class="zone" id="zoneAlpha"><h3>ALPHA RIDGE</h3>Forecast: <span id="alphaForecast"></span><br>Stability: <strong id="alphaStab"></strong></div>
+            <div class="zone" id="zoneBravo"><h3>BRAVO CITY</h3>Forecast: <span id="bravoForecast"></span><br>Stability: <strong id="bravoStab"></strong></div>
+            <div class="zone" id="zoneCharlie"><h3>CHARLIE PORT</h3>Forecast: <span id="charlieForecast"></span><br>Stability: <strong id="charlieStab"></strong></div>
+          </div>
+        </div>
+
+        <div class="panel"><div class="panelTitle">MISSION MESSAGE</div><div class="messageBox" id="messageBox">Command terminal online.</div></div>
+        <div class="panel"><div class="panelTitle">OPERATIONS LOG</div><div class="logBox" id="logBox">System initialized.</div></div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panelTitle">TACTICAL MAP</div>
+          <div class="map">
+            <div class="mapGrid"></div><div class="signal" id="signal">⚠ ENEMY SCAN ACTIVE</div>
+            <div class="mapUnit base">🏚 BASE DEPOT</div><div class="mapUnit convoy" id="convoyIcon">🚚 CONVOY</div>
+            <div class="mapUnit alpha">🪖 ALPHA RIDGE</div><div class="mapUnit bravo">🏙 BRAVO CITY</div><div class="mapUnit charlie">⚓ CHARLIE PORT</div>
+            <div class="mapUnit enemy">☠ ENEMY ZONE</div><div class="mapUnit heli">🚁 AIR SUPPORT</div><div class="explosion">💥</div><div class="weather" id="weather"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+let food=60,fuel=60,ammo=60,medical=60,budget=120,morale=75,base=100,intel=55,convoy=100;
+let round=1,maxRound=6,phase=1,gameOver=false;
+let zones={
+  alpha:{name:"Alpha Ridge",stab:75,forecast:{},actual:{}},
+  bravo:{name:"Bravo City",stab:75,forecast:{},actual:{}},
+  charlie:{name:"Charlie Port",stab:75,forecast:{},actual:{}}
+};
+let target="",depot="",route="",transport="",crisis="",crisisDecision="",depotProtection=0,routeRisk=0,routeFuel=0,transportRisk=0,transportFuel=0,transportCost=0,transportPower=0,forecastAccuracy=0,deliveredRating="PENDING";
+function startGame(){document.getElementById("introScreen").classList.remove("active");document.getElementById("gameScreen").classList.add("active");newOperation();renderForecast();updateUI();addLog("LogSim 3 opened. Forecast received.","warn")}
+function rand(min,max){return min+Math.floor(Math.random()*(max-min+1))}
+function makeDemand(){return{food:rand(10,28),fuel:rand(8,25),ammo:rand(12,32),medical:rand(7,22)}}
+function noisy(v){return Math.max(4, v + rand(-7,7))}
+function newOperation(){
+  Object.keys(zones).forEach(k=>{
+    zones[k].actual=makeDemand();
+    zones[k].forecast={food:noisy(zones[k].actual.food),fuel:noisy(zones[k].actual.fuel),ammo:noisy(zones[k].actual.ammo),medical:noisy(zones[k].actual.medical)};
+  });
+}
+function clamp(){food=Math.max(0,food);fuel=Math.max(0,fuel);ammo=Math.max(0,ammo);medical=Math.max(0,medical);budget=Math.max(0,budget);morale=Math.max(0,Math.min(100,morale));base=Math.max(0,Math.min(100,base));intel=Math.max(0,Math.min(100,intel));convoy=Math.max(0,Math.min(100,convoy));Object.keys(zones).forEach(k=>zones[k].stab=Math.max(0,Math.min(100,zones[k].stab)))}
+function updateBar(id,value,max=100){let el=document.getElementById(id);let pct=Math.max(0,Math.min(100,(value/max)*100));el.style.width=pct+"%";el.classList.remove("red","yellow","green");if(pct<30)el.classList.add("red");else if(pct<60)el.classList.add("yellow");else el.classList.add("green")}
+function dt(d){return "F"+d.food+" Fu"+d.fuel+" A"+d.ammo+" M"+d.medical}
+function updateZoneHighlight(){["Alpha","Bravo","Charlie"].forEach(n=>document.getElementById("zone"+n).classList.remove("selectedZone"));if(target==="alpha")document.getElementById("zoneAlpha").classList.add("selectedZone");if(target==="bravo")document.getElementById("zoneBravo").classList.add("selectedZone");if(target==="charlie")document.getElementById("zoneCharlie").classList.add("selectedZone")}
+function updateUI(){
+  clamp();["food","fuel","ammo","medical","budget","morale","base","intel","convoy"].forEach(id=>document.getElementById(id).innerText=eval(id));document.getElementById("round").innerText=round+"/"+maxRound;
+  updateBar("foodBar",food,150);updateBar("fuelBar",fuel,150);updateBar("ammoBar",ammo,150);updateBar("medicalBar",medical,150);updateBar("budgetBar",budget,160);updateBar("moraleBar",morale,100);updateBar("baseBar",base,100);updateBar("intelBar",intel,100);updateBar("convoyBar",convoy,100);updateBar("roundBar",round,maxRound);
+  for(let i=1;i<=5;i++)document.getElementById("phase"+i).classList.remove("active");document.getElementById("phase"+phase).classList.add("active");
+  document.getElementById("alphaForecast").innerText=dt(zones.alpha.forecast);document.getElementById("bravoForecast").innerText=dt(zones.bravo.forecast);document.getElementById("charlieForecast").innerText=dt(zones.charlie.forecast);
+  document.getElementById("alphaStab").innerText=zones.alpha.stab;document.getElementById("bravoStab").innerText=zones.bravo.stab;document.getElementById("charlieStab").innerText=zones.charlie.stab;updateZoneHighlight()
+}
+function msg(t){document.getElementById("messageBox").innerHTML=t}function mission(t){document.getElementById("missionText").innerHTML=t}
+function addLog(t,type="info"){let cls=type==="good"?"good":type==="bad"?"bad":type==="warn"?"warn":"info";document.getElementById("logBox").innerHTML="<div class='"+cls+"'>▸ "+t+"</div>"+document.getElementById("logBox").innerHTML}
+function alarm(t){document.getElementById("signal").innerHTML=t;document.body.classList.add("shake");document.getElementById("weather").classList.add("active");setTimeout(()=>{document.getElementById("signal").innerHTML="⚠ ENEMY SCAN ACTIVE";document.body.classList.remove("shake");document.getElementById("weather").classList.remove("active")},2200)}
+function renderForecast(){
+  phase=1;target="";depot="";route="";transport="";crisis="";crisisDecision="";depotProtection=0;routeRisk=0;routeFuel=0;transportRisk=0;transportFuel=0;transportCost=0;transportPower=0;deliveredRating="PENDING";
+  document.getElementById("phaseTitle").innerText="FORECAST + PROCUREMENT";document.getElementById("briefText").innerText="Predicted demand received. It may be wrong after crisis changes.";
+  mission("Choose target and buy supplies based on forecast.");
+  document.getElementById("buttonArea").innerHTML="<button onclick=\"buy('food')\">FOOD +12 ($10)</button><button onclick=\"buy('fuel')\">FUEL +12 ($10)</button><button onclick=\"buy('ammo')\">AMMO +12 ($10)</button><button onclick=\"buy('medical')\">MEDICAL +12 ($10)</button><button class='blue' onclick=\"selectTarget('alpha')\">Target Alpha</button><button class='yellow' onclick=\"selectTarget('bravo')\">Target Bravo</button><button class='orange' onclick=\"selectTarget('charlie')\">Target Charlie</button><button class='green' onclick='renderStorage()'>Confirm Forecast Plan</button>";
+  msg("Forecast is not guaranteed. Buy carefully.");updateUI()
+}
+function buy(type){if(gameOver||phase!==1)return;if(budget<10){msg("Budget empty. Confirm current plan.");return}if(type==="food"){food+=12;msg("Food purchased based on forecast.")}if(type==="fuel"){fuel+=12;msg("Fuel purchased based on forecast.")}if(type==="ammo"){ammo+=12;msg("Ammo purchased based on forecast.")}if(type==="medical"){medical+=12;msg("Medical supplies purchased based on forecast.")}budget-=10;addLog(type+" purchased.");updateUI()}
+function selectTarget(z){target=z;msg("Target selected: "+zones[z].name+". Forecast: "+dt(zones[z].forecast));addLog("Target set to "+zones[z].name+".","warn");updateUI()}
+function renderStorage(){if(target===""){msg("Choose target first.");return}phase=2;document.getElementById("phaseTitle").innerText="STORAGE / INVENTORY CONTROL";document.getElementById("briefText").innerText="Storage can fail: food spoilage, fuel leak, ammo damage, medical loss.";mission("Choose inventory protection before route planning.");document.getElementById("buttonArea").innerHTML="<button onclick=\"selectDepot('Field Depot')\">Field Depot</button><button class='yellow' onclick=\"selectDepot('Reinforced Warehouse')\">Reinforced Warehouse ($20)</button><button class='green' onclick=\"selectDepot('Underground Bunker')\">Underground Bunker ($35)</button><button class='green' onclick='inventoryCheck()'>Run Inventory Check</button>";msg("Inventory control active.");addLog("Storage stage opened.","warn");updateUI()}
+function selectDepot(d){if(gameOver||phase!==2)return;if(d==="Field Depot"){depot=d;depotProtection=.10;msg("Field Depot selected. Low protection.")}if(d==="Reinforced Warehouse"){if(budget<20){msg("Not enough budget.");return}budget-=20;depot=d;depotProtection=.42;msg("Reinforced Warehouse selected.")}if(d==="Underground Bunker"){if(budget<35){msg("Not enough budget.");return}budget-=35;depot=d;depotProtection=.72;msg("Underground Bunker selected.")}addLog("Depot selected: "+depot+".");updateUI()}
+function inventoryCheck(){if(depot===""){msg("Select depot first.");return}let roll=Math.random();if(roll>depotProtection+.48){let problem=rand(1,4);if(problem===1){food-=10;msg("Inventory problem: food spoiled in storage.");addLog("Food spoilage occurred.","bad")}if(problem===2){fuel-=10;msg("Inventory problem: fuel leak detected.");addLog("Fuel leak occurred.","bad")}if(problem===3){ammo-=10;msg("Inventory problem: ammo depot damaged.");addLog("Ammo damage occurred.","bad")}if(problem===4){medical-=8;msg("Inventory problem: medical kits damaged.");addLog("Medical supply damage occurred.","bad")}}else{msg("Inventory check clear. Supplies secured.");addLog("Inventory stable.","good")}updateUI();checkGame();if(!gameOver)renderIntelRoute()}
+function renderIntelRoute(){phase=3;document.getElementById("phaseTitle").innerText="ROUTE INTELLIGENCE PLANNING";document.getElementById("briefText").innerText="Intel affects ambush risk. High intel creates safer route decisions.";mission("Target actual demand is still uncertain. Use intel or choose route now.");document.getElementById("buttonArea").innerHTML="<button class='blue' onclick='buyIntel()'>Buy Intel Scan ($15)</button><button class='green' onclick=\"selectRoute('Safe Road')\">Safe Road</button><button class='yellow' onclick=\"selectRoute('Fast Highway')\">Fast Highway</button><button class='red' onclick=\"selectRoute('Hot Zone Shortcut')\">Hot Zone Shortcut</button><button onclick=\"selectTransport('Truck Convoy')\">Truck Convoy</button><button class='yellow' onclick=\"selectTransport('Armored Convoy')\">Armored Convoy ($20)</button><button class='green' onclick=\"selectTransport('Helicopter Drop')\">Helicopter Drop ($30)</button><button class='green' onclick='renderCrisisStart()'>Deploy Convoy</button>";msg("Route intelligence phase active.");addLog("Intel route planning opened.","warn");updateUI()}
+function buyIntel(){if(budget<15){msg("Not enough budget for intel scan.");return}budget-=15;intel+=18;msg("Intel scan improved enemy route picture. Target actual demand revealed: "+dt(zones[target].actual));addLog("Intel scan purchased. Actual demand revealed.","good");updateUI()}
+function selectRoute(r){route=r;if(r==="Safe Road"){routeRisk=.12;routeFuel=18;msg("Safe Road selected. Lower ambush risk.")}if(r==="Fast Highway"){routeRisk=.30;routeFuel=20;msg("Fast Highway selected. Medium ambush risk.")}if(r==="Hot Zone Shortcut"){routeRisk=.55;routeFuel=12;msg("Hot Zone Shortcut selected. High ambush risk.")}addLog("Route selected: "+route+".")}
+function selectTransport(t){transport=t;if(t==="Truck Convoy"){transportCost=0;transportRisk=.08;transportFuel=0;transportPower=5;msg("Truck Convoy selected.")}if(t==="Armored Convoy"){transportCost=20;transportRisk=-.15;transportFuel=10;transportPower=8;msg("Armored Convoy selected.")}if(t==="Helicopter Drop"){transportCost=30;transportRisk=-.12;transportFuel=22;transportPower=9;msg("Helicopter Drop selected.")}addLog("Transport selected: "+transport+".");updateUI()}
+function renderCrisisStart(){if(route===""||transport===""){msg("Choose route and transport first.");return}if(budget<transportCost){msg("Not enough budget for selected transport.");return}budget-=transportCost;phase=4;generateCrisis();document.getElementById("phaseTitle").innerText="CONVOY CRISIS DECISION";document.getElementById("briefText").innerText="Crisis happened during movement. Choose how commander reacts.";mission("Crisis: <b>"+crisis+"</b>");document.getElementById("buttonArea").innerHTML="<button class='red' onclick=\"resolveCrisis('continue')\">Continue</button><button class='yellow' onclick=\"resolveCrisis('reroute')\">Reroute</button><button class='blue' onclick=\"resolveCrisis('air support')\">Call Air Support ($20)</button><button class='orange' onclick=\"resolveCrisis('retreat')\">Retreat</button><button class='green' onclick=\"resolveCrisis('emergency fuel')\">Use Emergency Fuel ($10)</button>";msg("Convoy crisis live. Decide quickly.");addLog("Crisis appeared: "+crisis+".","bad");updateUI()}
+function generateCrisis(){let list=["Ambush","Drone Strike","Bridge Destroyed","Weather Storm","Fuel Leak"];crisis=list[rand(0,list.length-1)]}
+function resolveCrisis(decision){
+  crisisDecision=decision;let z=zones[target];let icon=document.getElementById("convoyIcon");icon.classList.remove("runAlpha","runBravo","runCharlie");void icon.offsetWidth;if(target==="alpha")icon.classList.add("runAlpha");if(target==="bravo")icon.classList.add("runBravo");if(target==="charlie")icon.classList.add("runCharlie");
+  let actual=z.actual;let forecast=z.forecast;let error=Math.abs(actual.food-forecast.food)+Math.abs(actual.fuel-forecast.fuel)+Math.abs(actual.ammo-forecast.ammo)+Math.abs(actual.medical-forecast.medical);forecastAccuracy=Math.max(0,100-(error*3));
+  let match=0;if(food>=actual.food)match++;if(fuel>=actual.fuel)match++;if(ammo>=actual.ammo)match++;if(medical>=actual.medical)match++;
+  food-=Math.ceil(actual.food*.60);fuel-=routeFuel+transportFuel;ammo-=Math.ceil(actual.ammo*.62);medical-=Math.ceil(actual.medical*.55);
+  let risk=Math.max(.05,routeRisk+transportRisk+((100-intel)/220));
+  if(crisis==="Ambush")risk+=.18;if(crisis==="Drone Strike")risk+=.14;if(crisis==="Bridge Destroyed")risk+=.10;if(crisis==="Weather Storm")risk+=.08;if(crisis==="Fuel Leak"){risk+=.07;fuel-=8}
+  if(decision==="reroute"){risk-=.12;fuel-=8;msg("You rerouted around danger. Fuel used, risk reduced.")}
+  if(decision==="air support"){if(budget>=20){budget-=20;risk-=.22;msg("Air support called. Crisis risk reduced.");}else{msg("Not enough budget. Air support failed.");risk+=.08}}
+  if(decision==="retreat"){morale-=8;z.stab-=10;deliveredRating="RETREATED";addLog("Convoy retreated. Frontline weakened.","warn");updateUI();renderReport();return}
+  if(decision==="emergency fuel"){if(budget>=10){budget-=10;fuel+=12;risk-=.06;msg("Emergency fuel used. Movement restored.");}else{msg("No budget for emergency fuel.");risk+=.08}}
+  let roll=Math.random();
+  if(roll<risk){convoy-=22;morale-=18;z.stab-=18;medical-=7;ammo-=8;deliveredRating="CRISIS DAMAGE";alarm("💥 CRISIS DAMAGE");addLog("Crisis damaged convoy after decision: "+decision+".","bad")}
+  else{morale+=10+match+transportPower;z.stab+=12+transportPower;deliveredRating="CRISIS CONTROLLED";msg("Crisis controlled. Supplies reached "+z.name+".");addLog("Crisis controlled by decision: "+decision+".","good")}
+  if(match<3){morale-=8;z.stab-=8;addLog("Actual demand was not fully covered by supplies.","warn")}
+  Object.keys(zones).forEach(k=>{if(k!==target)zones[k].stab-=rand(3,8)});
+  intel-=6;updateUI();checkGame();if(!gameOver)renderReport()
+}
+function renderReport(){phase=5;document.getElementById("phaseTitle").innerText="FEEDBACK / EVALUATION";document.getElementById("briefText").innerText="Report shows forecast accuracy, crisis result, convoy damage, morale, and frontline condition.";mission("Delivery result: <b>"+deliveredRating+"</b>");document.getElementById("buttonArea").innerHTML="<button onclick='openReport()'>Open Report</button><button class='green' onclick='nextOperation()'>Next Operation</button>";addLog("Feedback report ready.","warn");updateUI()}
+function openReport(){let z=zones[target];let report="<b>OPERATION "+round+" REPORT</b><br><br>Target: "+z.name+"<br>Forecast: "+dt(z.forecast)+"<br>Actual Demand: "+dt(z.actual)+"<br>Forecast Accuracy: "+forecastAccuracy+"%<br>Crisis: "+crisis+"<br>Decision: "+crisisDecision+"<br>Result: "+deliveredRating+"<br>Convoy Health: "+convoy+"<br>Morale: "+morale+"<br>Frontline Stability: "+z.stab+"<br><br>";if(deliveredRating==="CRISIS CONTROLLED")report+="Assessment: quick decision worked.";else if(deliveredRating==="RETREATED")report+="Assessment: safe retreat, but frontline lost stability.";else report+="Assessment: crisis damaged supply chain. Need better intel or safer route.";msg(report);addLog("Report reviewed.","info")}
+function nextOperation(){if(gameOver||phase!==5)return;if(round>=maxRound){winGame();return}round++;budget+=45;food-=5;fuel-=5;ammo-=5;medical-=3;convoy=Math.min(100,convoy+6);intel=Math.min(100,intel+6);newOperation();renderForecast();msg("New operation started. Forecast changed again.");addLog("Operation "+round+" opened. New forecast received.","warn");updateUI();checkGame()}
+function checkGame(){if(food<=0)return loseGame("Food supply collapsed.");if(fuel<=0)return loseGame("Fuel supply collapsed.");if(ammo<=0)return loseGame("Ammo supply collapsed.");if(medical<=0)return loseGame("Medical supply collapsed.");if(morale<=0)return loseGame("Troop morale collapsed.");if(base<=0)return loseGame("Base depot destroyed.");if(convoy<=0)return loseGame("Convoy fleet destroyed.");if(zones.alpha.stab<=0)return loseGame("Alpha Ridge collapsed.");if(zones.bravo.stab<=0)return loseGame("Bravo City collapsed.");if(zones.charlie.stab<=0)return loseGame("Charlie Port collapsed.")}
+function loseGame(reason){gameOver=true;alarm("☠ MISSION FAILED");msg("<b>MISSION FAILED</b><br><br>"+reason);document.getElementById("buttonArea").innerHTML="<button class='red' onclick='location.reload()'>Restart Simulation</button>";addLog("Mission failed: "+reason,"bad")}
+function winGame(){gameOver=true;let avg=Math.round((zones.alpha.stab+zones.bravo.stab+zones.charlie.stab)/3);msg("<b>MISSION SUCCESS</b><br><br>You survived changing demand and crisis for 6 operations.<br>Average frontline stability: "+avg+"<br>Final morale: "+morale);document.getElementById("buttonArea").innerHTML="<button class='green' onclick='location.reload()'>Play Again</button>";addLog("All operations completed. Mission success.","good")}
+</script>
+</body>
+</html>
